@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Anonimizador clínico local</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header>
+    <h1>Anonimizador clínico</h1>
+    <p class="sub">Sin IA · nada sale de tu computadora</p>
+  </header>
+
+  <section class="entrada">
+    <label for="original">Texto original <span id="origen"></span></label>
+    <textarea id="original" placeholder="Pegá un texto, usá el clic derecho sobre una página o cargá un PDF o un TXT."></textarea>
+    <div class="fila">
+      <label class="boton secundario">Cargar PDF o TXT<input type="file" id="archivo" accept=".pdf,.txt,.md,.csv" hidden /></label>
+      <button id="procesar" class="boton">Anonimizar</button>
+    </div>
+  </section>
+
+  <section class="salida">
+    <label for="resultado">Resultado</label>
+    <textarea id="resultado" readonly></textarea>
+    <p id="informe" class="informe"></p>
+    <div class="fila">
+      <button id="copiar" class="boton secundario">Copiar</button>
+      <button id="bajar" class="boton">Descargar resultado</button>
+    </div>
+    <details>
+      <summary>Tabla de correspondencias (para auditar)</summary>
+      <p class="aviso">La tabla vincula cada código con el dato real. Guardala solo en tu computadora y nunca la compartas junto con el resultado.</p>
+      <button id="bajar-tabla" class="boton secundario">Descargar tabla (CSV)</button>
+    </details>
+    <button id="limpiar" class="boton peligro">Borrar todo de la memoria</button>
+  </section>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
