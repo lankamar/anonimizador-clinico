@@ -1,9 +1,9 @@
 # Configuración de Reglas de Anonimización
 # Versión: 1.0.0
 # Última actualización: 2025-11-14
-# Descripción: Archivo parametrizable para reglas de anonimización según Ley 25.326 y Sondeck-Laurent
+# Descripción: Archivo parametrizable para reglas de anonimización según Ley 25.326 y criterio propio (sin fuente verificada)
 
----
+# ---
 
 # SECCIÓN 1: CONFIGURACIÓN GENERAL
 general:
@@ -14,7 +14,7 @@ general:
   timestamp_formato: "%Y-%m-%d %H:%M:%S"
   encoding: "utf-8"
 
----
+# ---
 
 # SECCIÓN 2: IDENTIFICADORES DIRECTOS (IDD) - SUPRESIÓN OBLIGATORIA
 identificadores_directos:
@@ -35,7 +35,7 @@ identificadores_directos:
     exposicion: "Alta"
     metodo: "supresion"
     descripcion: "Documento Nacional de Identidad"
-    base_normativa: "Disposición 11/2006"
+    base_normativa: "Ley 25.326, Art. 2"
     valor_salida: "[SUPRIMIDO]"
 
   cuil:
@@ -45,7 +45,7 @@ identificadores_directos:
     exposicion: "Alta"
     metodo: "supresion"
     descripcion: "CUIL/CUIT del paciente"
-    base_normativa: "Disposición 11/2006"
+    base_normativa: "Ley 25.326, Art. 2"
     valor_salida: "[SUPRIMIDO]"
 
   direccion_exacta:
@@ -65,7 +65,7 @@ identificadores_directos:
     exposicion: "Media"
     metodo: "supresion"
     descripcion: "Teléfono de contacto"
-    base_normativa: "Disposición 11/2006"
+    base_normativa: "Ley 25.326, Art. 2"
     valor_salida: "[SUPRIMIDO]"
 
   email:
@@ -75,7 +75,7 @@ identificadores_directos:
     exposicion: "Alta"
     metodo: "supresion"
     descripcion: "Dirección de correo electrónico"
-    base_normativa: "Disposición 11/2006"
+    base_normativa: "Ley 25.326, Art. 2"
     valor_salida: "[SUPRIMIDO]"
 
   numero_afiliacion:
@@ -95,13 +95,13 @@ identificadores_directos:
     exposicion: "Alta"
     metodo: "hash_irreversible"
     descripcion: "Número de historia clínica interno"
-    base_normativa: "Disposición 11/2006"
+    base_normativa: "Ley 25.326, Art. 2"
     algoritmo: "SHA-256"
-    salt: "institucional_secret_2025"
+    # salt: se define con la variable de entorno ANONIMIZADOR_SALT (nunca en este archivo)
     truncar_a: 8
     prefijo: "HC_"
 
----
+# ---
 
 # SECCIÓN 3: CUASI-IDENTIFICADORES (QI) - GENERALIZACIÓN Y AGRUPAMIENTO
 cuasi_identificadores:
@@ -112,7 +112,7 @@ cuasi_identificadores:
     exposicion: "Alta"
     metodo: "agrupamiento"
     descripcion: "Edad exacta del paciente"
-    base_normativa: "Sondeck-Laurent, metodología k-anonimato"
+    base_normativa: "k-anonimato (criterio propio)"
     parametros:
       rango_anos: 5
       formato_salida: "{edad_min}-{edad_max}"
@@ -177,7 +177,7 @@ cuasi_identificadores:
     exposicion: "Media"
     metodo: "generalizacion_temporal"
     descripcion: "Fecha de nacimiento exacta"
-    base_normativa: "Metodología Sondeck-Laurent"
+    base_normativa: "criterio propio (sin fuente verificada)"
     parametros:
       formato_entrada: "%d/%m/%Y"
       formato_salida: "%Y"
@@ -191,7 +191,7 @@ cuasi_identificadores:
     exposicion: "Media"
     metodo: "generalizacion_temporal"
     descripcion: "Fecha exacta de la consulta/internación"
-    base_normativa: "Sondeck-Laurent"
+    base_normativa: "criterio propio (sin fuente verificada)"
     parametros:
       formato_entrada: "%d/%m/%Y"
       formato_salida: "%Y"
@@ -205,7 +205,7 @@ cuasi_identificadores:
     exposicion: "Alta"
     metodo: "generalizacion_geografica"
     descripcion: "Código postal exacto"
-    base_normativa: "Metodología Sondeck-Laurent, exposición geográfica"
+    base_normativa: "exposición geográfica"
     parametros:
       suprimir_campo: true
       mapeo_provincia: true
@@ -218,7 +218,7 @@ cuasi_identificadores:
     exposicion: "Alta"
     metodo: "generalizacion_geografica"
     descripcion: "Localidad/ciudad exacta"
-    base_normativa: "Sondeck-Laurent"
+    base_normativa: "criterio propio (sin fuente verificada)"
     parametros:
       suprimir_campo: true
       mapeo_provincia: true
@@ -254,14 +254,14 @@ cuasi_identificadores:
     exposicion: "Baja"
     metodo: "agrupamiento_diagnostico"
     descripcion: "Diagnóstico con prevalencia < 1% en base institucional"
-    base_normativa: "Sondeck-Laurent, atributo sensible"
+    base_normativa: "criterio propio (sin fuente verificada), atributo sensible"
     parametros:
       umbral_prevalencia: 0.01  # 1%
       accion: "generalizar_a_categoria_superior"
       clasificacion: "CIE-10"
       ejemplo: "G20.1 (Parkinson primario) → G20 (Enfermedad de Parkinson)"
 
----
+# ---
 
 # SECCIÓN 4: ATRIBUTOS SENSIBLES (AS) - MÁXIMA PROTECCIÓN
 atributos_sensibles:
@@ -312,7 +312,7 @@ atributos_sensibles:
       - supresion_total
       - solo_si_clinicamente_relevante
 
----
+# ---
 
 # SECCIÓN 5: PROCESAMIENTO DE MULTIMEDIA
 multimedia:
@@ -384,7 +384,7 @@ multimedia:
     eliminar_revision_track: true
     herramienta: "python-docx"
 
----
+# ---
 
 # SECCIÓN 6: MODELO DE PRIVACIDAD - K-ANONIMATO
 privacidad_k_anonimato:
@@ -398,7 +398,7 @@ privacidad_k_anonimato:
   metodo_validacion: "verificar_clases_equivalencia"
   accion_si_k_insuficiente: "alertar_y_marcar_para_revision"
   
----
+# ---
 
 # SECCIÓN 7: GENERACIÓN DE LOGS Y AUDITORÍA
 auditoria:
@@ -420,7 +420,7 @@ auditoria:
   cifrado_logs: true
   algoritmo_cifrado: "AES-256"
 
----
+# ---
 
 # SECCIÓN 8: EXPORTACIÓN
 exportacion:
@@ -457,7 +457,7 @@ exportacion:
       - "auditoria/detalle_anonimizacion.md"
       - "auditoria/log_operaciones.json"
 
----
+# ---
 
 # SECCIÓN 9: MODOS DE OPERACIÓN
 modos:
@@ -474,7 +474,7 @@ modos:
     registro_transferencia_obligatorio: true
     solo_datos_anonimizados: true
 
----
+# ---
 
 # SECCIÓN 10: VALIDACIONES Y CHEQUEOS
 validaciones:
@@ -496,7 +496,7 @@ validaciones:
     - confirmar_metadata_limpia
     - generar_checksum
 
----
+# ---
 
 # SECCIÓN 11: PERFILES INSTITUCIONALES (Extensible)
 perfiles:
@@ -512,7 +512,7 @@ perfiles:
       - enfoque_atencion_primaria
       - proteccion_reforzada_diagnosticos_raros
 
----
+# ---
 
 # SECCIÓN 12: EJEMPLO DE REGLA PERSONALIZADA
 reglas_personalizadas:
@@ -527,7 +527,7 @@ reglas_personalizadas:
   #     param1: valor
   #     param2: valor
 
----
+# ---
 
 # NOTAS Y REFERENCIAS
 notas:
@@ -537,6 +537,6 @@ notas:
   - "Se recomienda auditoría anual de esta configuración"
   - "Para agregar nuevas reglas, contactar al responsable técnico"
 
----
+# ---
 
 # FIN DE CONFIGURACIÓN

@@ -1,6 +1,10 @@
-# Anonimizador clínico local: especificación
+# Anonimizador clínico local
 
-> **Estado: especificación publicada; el código todavía no.** Este repositorio contiene el documento de requisitos de un anonimizador de datos clínicos que funciona en la computadora del usuario. Hay una implementación en Python en desarrollo local, que todavía no se subió. Hasta que se publique y se pruebe, las funciones de abajo son requisitos, no funciones verificables.
+**Demo web:** https://lankamar.github.io/anonimizador-clinico/ · todo se procesa en tu navegador; el texto no se envía a ningún servidor.
+
+> **Estado: prototipo (v0.2).** Hay dos piezas que funcionan y tienen pruebas: un motor de reglas en Python y una app web. Todavía no se validó con documentos reales ni lo revisó un comité de ética. No lo uses con datos de pacientes sin esa revisión.
+
+![App web: una historia clínica sintética anonimizada](docs/img/app-web-anonimizada.webp)
 
 ## El problema
 
@@ -12,7 +16,27 @@ Una aplicación **local y auditable** que reciba documentos clínicos y devuelva
 
 **Decisión de diseño: seudonimización reversible y controlada por quien audita.** Cada identificador se reemplaza por un código. La tabla de correspondencias queda solo en la computadora del responsable, que puede volver al dato real para verificar a qué paciente corresponde cada registro. El motivo es práctico: quien entrega insumos o firma un informe tiene que poder demostrar a quién correspondía cada dato. La Resolución 1480/2011 llama a esto datos «codificados o reversiblemente disociados». Para usos que exijan anonimización irreversible, como compartir datos sin consentimiento, se elimina la tabla.
 
-## Requisitos (especificación)
+## Qué hay en este repositorio
+
+| Pieza | Qué hace | Estado |
+|---|---|---|
+| `anonimizador/` (Python) | Motor de reglas configurable desde `config/rules_config.yaml`. Suprime identificadores directos, agrupa la edad en rangos de 5 años, generaliza fechas al año y localidades a provincia, y marca los datos de salud para revisión manual. Registra cada intervención. | Funciona; 10 pruebas con datos sintéticos en CI |
+| `web/` (React) | App creada en Google AI Studio. Carga un TXT, aplica las reglas en el navegador con expresiones regulares (sin IA) y descarga el texto y un informe en Markdown. | Funciona; publicada como demo |
+| `config/rules_config.yaml` | 20 reglas, con su base normativa. | En uso |
+
+**Cómo probar el motor:**
+
+```bash
+pip install -r requirements.txt pytest
+export ANONIMIZADOR_SALT="un-valor-propio-y-secreto"
+pytest -q
+```
+
+**Cómo correr la app web en tu computadora:** `cd web && npm install && npm run dev`.
+
+## Requisitos pendientes (especificación)
+
+Lo que sigue es la especificación completa. Las partes que ya existen están en la tabla anterior. Faltan la ingesta de PDF, DOCX y DICOM, la limpieza de metadatos, la exportación a PDF y la seudonimización reversible.
 
 ### F1. Ingesta
 - Texto estructurado y libre: TXT, CSV, JSON, DOCX y PDF.
@@ -47,7 +71,10 @@ Esta tabla resume las normas. No reemplaza la revisión de un comité de ética 
 ## Historia del documento
 
 - **Noviembre de 2025:** primera versión del PRD, con estado «v0.1-alpha». Esa versión marcaba como funcionales módulos cuyo código no estaba en el repositorio y citaba una «metodología Sondeck-Laurent (2025)» que no aparece en ninguna fuente verificable. Ambas afirmaciones se retiraron en esta revisión.
-- **Diciembre de 2026:** revisión contra las fuentes normativas oficiales. Se adopta la seudonimización reversible y se corrige el marco legal.
+- **Diciembre de 2026:** se recupera del Drive el código de noviembre de 2025 (commit «v0.1 recuperada») y se publica sin cambios, para conservar la genealogía. Después se corrige (v0.2):
+  - **Fallas que encontraron las pruebas:** con la configuración original, el archivo de reglas no se podía leer. La edad 37 daba «fuera de rango». Las fechas como 2025-03-14 fallaban. «Buenos Aires» se convertía en «Provincia Desconocida». Una localidad desconocida tampoco se generalizaba: quedaba expuesta.
+  - **Seguridad:** el *salt* del hash tenía un valor fijo publicado en el código. Ahora se define con la variable `ANONIMIZADOR_SALT`; si falta, se genera uno por sesión. El hash del valor original que guarda la auditoría ahora también usa *salt*.
+  - **Fuentes:** se retiran las citas a «Sondeck-Laurent» y a la Disposición 11/2006, y se adopta la seudonimización reversible como próximo paso.
 
 La idea continúa en dos líneas. Una es el motor en Python, que procesa los documentos en la computadora sin pasar por IA y sin dejar registro fuera del equipo. La otra es una extensión de Chrome que toma el dato de la página, de una selección o de un PDF, lo anonimiza con reglas y descarga solo el resultado. La extensión está en especificación.
 

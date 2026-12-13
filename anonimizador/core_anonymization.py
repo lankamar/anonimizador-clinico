@@ -3,7 +3,7 @@ core_anonymization.py - Módulo Core de Anonimización Textual
 
 Implementa las reglas de anonimización definidas en rules_config.yaml,
 aplicando supresión, generalización y agrupamiento según metodología
-Sondeck-Laurent y Ley 25.326 (Argentina).
+criterio propio (sin fuente verificada) y Ley 25.326 (Argentina).
 
 Classes:
     AnonymizationRule: Define una regla de anonimización individual
@@ -22,6 +22,8 @@ from typing import Dict, Any, List, Tuple
 from datetime import datetime
 from pathlib import Path
 import logging
+import os
+import secrets
 
 # Configurar logging
 logging.basicConfig(
@@ -56,7 +58,7 @@ class AnonymizationRule:
             
         References:
             - Ley 25.326, Art. 7: Concepto de disociación
-            - Sondeck-Laurent (2025): Clasificación de atributos
+            - criterio propio (sin fuente verificada): Clasificación de atributos
         """
         self.nombre = nombre
         self.campo = config.get('campo')
@@ -64,7 +66,9 @@ class AnonymizationRule:
         self.metodo = config.get('metodo')
         self.severidad = config.get('severidad')
         self.exposicion = config.get('exposicion')
-        self.parametros = config.get('parametros', {})
+        self.parametros = dict(config.get('parametros') or {})
+        if 'grupos' in config and 'grupos' not in self.parametros:
+            self.parametros['grupos'] = config['grupos']
         self.base_normativa = config.get('base_normativa')
         self.descripcion = config.get('descripcion')
     
@@ -90,7 +94,7 @@ class CoreAnonymizer:
     """
     
     def __init__(self, config_path: str = "rules_config.yaml", 
-                 salt: str = "institucional_secret_2025"):
+                 salt: str = None):
         """
         Inicializar el motor de anonimización.
         
@@ -103,10 +107,13 @@ class CoreAnonymizer:
             yaml.YAMLError: Si YAML es inválido
         """
         self.config_path = config_path
-        self.salt = salt
+        # El salt no puede tener un valor fijo publicado en el código:
+        # se toma del argumento o de ANONIMIZADOR_SALT; si falta, se genera uno por sesión.
+        self.salt = salt or os.environ.get("ANONIMIZADOR_SALT") or secrets.token_hex(16)
         self.config = self.load_config()
         self.reglas = self._cargar_reglas()
         self.intervenciones_aplicadas: List[Dict[str, Any]] = []
+        self.revision_manual: List[str] = []
         logger.info(f"CoreAnonymizer inicializado con {len(self.reglas)} reglas")
     
     def load_config(self) -> Dict[str, Any]:
@@ -173,7 +180,7 @@ class CoreAnonymizer:
             
         References:
             - Ley 25.326, Art. 7: Disociación irreversible
-            - Sondeck-Laurent: Clasificación y evaluación de riesgo
+            - criterio propio (sin fuente verificada): Clasificación y evaluación de riesgo
             
         Example:
             >>> anonymizer = CoreAnonymizer()
@@ -219,8 +226,8 @@ class CoreAnonymizer:
             Tuple de (valor_anonimizado, dict_intervención)
             
         References:
-            - Disposición 11/2006: Criterios técnicos de disociación
-            - Sondeck-Laurent: Métodos de transformación
+            - Ley 25.326, Art. 2: disociación de datos
+            - criterio propio (sin fuente verificada): Métodos de transformación
         """
         intervención = {
             'regla': regla.nombre,
@@ -229,7 +236,7 @@ class CoreAnonymizer:
             'metodo': regla.metodo,
             'severidad': regla.severidad,
             'exposicion': regla.exposicion,
-            'valor_original_hash': hashlib.sha256(str(valor).encode()).hexdigest()[:8],
+            'valor_original_hash': hashlib.sha256((str(valor) + self.salt).encode()).hexdigest()[:8],
             'base_normativa': regla.base_normativa
         }
         
@@ -251,7 +258,7 @@ class CoreAnonymizer:
             valor_anon = self._generalizar_ubicacion(valor, regla.parametros)
             intervención['accion'] = 'generalizacion_geografica'
             intervención['valor_transformado'] = valor_anon
-            intervención['razon'] = "Reducir especificidad geográfica (Sondeck-Laurent)"
+            intervención['razon'] = "Reducir especificidad geográfica"
         
         # Agrupamiento: Agrupar edad en rangos
         elif regla.metodo == 'agrupamiento':
@@ -265,7 +272,7 @@ class CoreAnonymizer:
             valor_anon = self._hash_irreversible(valor, regla.parametros)
             intervención['accion'] = 'hash_irreversible'
             intervención['valor_transformado'] = valor_anon
-            intervención['razon'] = "Disociación irreversible según Disposición 11/2006"
+            intervención['razon'] = "Disociación irreversible según la Ley 25.326 (art. 2) y la Resolución 1480/2011"
         
         # Retener: No transformar
         elif regla.metodo == 'retener':
@@ -273,6 +280,14 @@ class CoreAnonymizer:
             intervención['accion'] = 'retener'
             intervención['razon'] = "Campo permitido para utilidad científica"
         
+        # Protección reforzada: el dato sensible no se altera de forma automática;
+        # queda marcado para revisión manual antes de exportar.
+        elif regla.metodo == 'proteccion_reforzada':
+            valor_anon = valor
+            intervención['accion'] = 'revision_manual'
+            intervención['razon'] = "Atributo sensible: revisar manualmente antes de exportar"
+            self.revision_manual.append(regla.campo)
+
         else:
             logger.warning(f"Método desconocido: {regla.metodo}")
             valor_anon = valor
@@ -286,7 +301,7 @@ class CoreAnonymizer:
         Generalizar fecha a año solamente.
         
         Convierte "15/03/2021" → "2021" para reducir singularidad
-        temporal y cumplir con Sondeck-Laurent.
+        temporal y cumplir con criterio propio (sin fuente verificada).
         
         Args:
             fecha_str: Fecha en formato string (ej: "15/03/2021")
@@ -300,8 +315,13 @@ class CoreAnonymizer:
             fmt_salida = parametros.get('formato_salida', "%Y")
             
             from datetime import datetime as dt
-            fecha_obj = dt.strptime(str(fecha_str).strip(), fmt_entrada)
-            return fecha_obj.strftime(fmt_salida)
+            texto = str(fecha_str).strip()
+            for fmt in (fmt_entrada, "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y", "%Y/%m/%d"):
+                try:
+                    return dt.strptime(texto, fmt).strftime(fmt_salida)
+                except ValueError:
+                    continue
+            raise ValueError("formato de fecha no reconocido")
         except (ValueError, AttributeError) as e:
             logger.warning(f"Error generalizando fecha '{fecha_str}': {e}")
             return "[ERROR_FECHA]"
@@ -334,11 +354,19 @@ class CoreAnonymizer:
             'Tucumán': 'Tucumán',
         }
         
-        provincia = mapeo_localidades.get(
-            str(ubicacion_str).strip(),
-            'Provincia Desconocida'
-        )
-        return provincia
+        provincias = {
+            'Buenos Aires', 'CABA', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba',
+            'Corrientes', 'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 'La Rioja',
+            'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta', 'San Juan',
+            'San Luis', 'Santa Cruz', 'Santa Fe', 'Santiago del Estero',
+            'Tierra del Fuego', 'Tucumán',
+        }
+        texto = str(ubicacion_str).strip()
+        if texto in provincias:
+            return texto
+        # Una localidad que no está en el mapeo no se deja pasar:
+        # se generaliza en lugar de exponerla.
+        return mapeo_localidades.get(texto, '[LOCALIDAD_GENERALIZADA]')
     
     def _agrupar_valor(self, valor: Any, 
                        parametros: Dict[str, Any]) -> str:
@@ -346,7 +374,7 @@ class CoreAnonymizer:
         Agrupar valor en rangos (principalmente edad).
         
         Convierte edad exacta a rango (ej: 37 → "35-39") para
-        cumplir k-anonimato según Sondeck-Laurent.
+        cumplir k-anonimato .
         
         Args:
             valor: Valor numérico (edad)
@@ -357,14 +385,15 @@ class CoreAnonymizer:
         """
         try:
             valor_num = int(valor)
-            grupos = parametros.get('grupos', [])
-            
-            for grupo in grupos:
+            if valor_num < 0:
+                return "[FUERA_RANGO]"
+            for grupo in parametros.get('grupos', []):
                 if grupo['min'] <= valor_num <= grupo['max']:
                     return grupo['etiqueta']
-            
-            logger.warning(f"Valor {valor} fuera de rango")
-            return "[FUERA_RANGO]"
+            # Sin tabla de grupos: rangos del ancho configurado (por defecto, 5 años)
+            ancho = int(parametros.get('rango_anos', 5))
+            minimo = (valor_num // ancho) * ancho
+            return f"{minimo}-{minimo + ancho - 1}"
         except (ValueError, TypeError) as e:
             logger.warning(f"Error agrupando valor '{valor}': {e}")
             return "[ERROR_AGRUPAMIENTO]"
@@ -374,7 +403,7 @@ class CoreAnonymizer:
         """
         Generar hash irreversible SHA-256 con salt.
         
-        Implementa disociación irreversible según Disposición 11/2006.
+        Implementa disociación irreversible según la Ley 25.326 (art. 2) y la Resolución 1480/2011.
         El hash no puede revertirse a valor original.
         
         Args:
@@ -385,7 +414,7 @@ class CoreAnonymizer:
             Hash truncado con prefijo (ej: "HC_a1b2c3d4")
             
         References:
-            - Disposición 11/2006: Requisito de irreversibilidad
+            - Resolución 1480/2011: disociación irreversible
             - Ley 25.326, Art. 7: Disociación
             
         Security:
@@ -431,7 +460,7 @@ class CoreAnonymizer:
             String: "BAJO", "MODERADO" o "ALTO"
             
         References:
-            - Sondeck-Laurent: Evaluación de impacto de transformación
+            - criterio propio (sin fuente verificada): Evaluación de impacto de transformación
         """
         if len(intervenciones) == 0:
             return "BAJO"

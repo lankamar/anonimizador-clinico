@@ -39,11 +39,11 @@ class IrreversibleHasher:
         prefijo: Prefijo del ID anonimizado (ej: "HC_")
     
     References:
-        - Disposición 11/2006: Requisito de irreversibilidad
+        - Resolución 1480/2011: disociación irreversible
         - Ley 25.326, Art. 7: Disociación
     """
     
-    def __init__(self, salt: str = "institucional_secret_2025",
+    def __init__(self, salt: str = None,
                  truncar_a: int = 8,
                  prefijo: str = "HC_"):
         """
@@ -61,7 +61,8 @@ class IrreversibleHasher:
             - Nunca compartido o expuesto
             - Generado aleatoriamente en instalación inicial
         """
-        self.salt = salt
+        # Sin valor fijo en el código: argumento, variable ANONIMIZADOR_SALT o uno aleatorio por sesión.
+        self.salt = salt or os.environ.get("ANONIMIZADOR_SALT") or __import__("secrets").token_hex(16)
         self.truncar_a = truncar_a
         self.prefijo = prefijo
         self.algoritmo = "SHA-256"
@@ -86,8 +87,8 @@ class IrreversibleHasher:
             ValueError: Si valor está vacío
             
         References:
-            - Disposición 11/2006: Irreversibilidad garantizada
-            - Sondeck-Laurent: Evaluación de riesgo residual
+            - Ley 25.326, Art. 2: Irreversibilidad garantizada
+            - criterio propio (sin fuente verificada): Evaluación de riesgo residual
             
         Example:
             >>> hasher = IrreversibleHasher()
@@ -223,7 +224,7 @@ class AuditLogger:
             - version_reglas: Versión de rules_config.yaml
             - reglas_aplicadas: JSON con lista de reglas
             - grado_intervencion: BAJO/MODERADO/ALTO
-            - riesgo_residual_estimado: BAJO/MEDIO/ALTO (Sondeck-Laurent)
+            - riesgo_residual_estimado: BAJO/MEDIO/ALTO
             - estado: exitoso/error
             - observaciones: Notas adicionales
             - hash_contenido: SHA-256 del contenido procesado
@@ -280,7 +281,7 @@ class AuditLogger:
             version_reglas: Versión de rules_config.yaml
             reglas_aplicadas: List de dicts con reglas (se convierte a JSON)
             grado_intervencion: BAJO/MODERADO/ALTO
-            riesgo_residual: BAJO/MEDIO/ALTO (según Sondeck-Laurent)
+            riesgo_residual: BAJO/MEDIO/ALTO ()
             estado: exitoso/error/advertencia
             observaciones: Notas adicionales
             contenido_hash: Hash SHA-256 del contenido (para integridad)
