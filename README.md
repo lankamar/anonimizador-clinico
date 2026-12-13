@@ -1,6 +1,6 @@
 # Anonimizador clínico local: especificación
 
-> **Estado: especificación (PRD), sin código todavía.** Este repositorio contiene el documento de requisitos de un anonimizador de datos clínicos que funcione en la computadora del usuario. No hay implementación publicada. Las funciones que se describen abajo son requisitos, no funciones disponibles.
+> **Estado: especificación publicada; el código todavía no.** Este repositorio contiene el documento de requisitos de un anonimizador de datos clínicos que funciona en la computadora del usuario. Hay una implementación en Python en desarrollo local, que todavía no se subió. Hasta que se publique y se pruebe, las funciones de abajo son requisitos, no funciones verificables.
 
 ## El problema
 
@@ -46,10 +46,10 @@ Esta tabla resume las normas. No reemplaza la revisión de un comité de ética 
 
 ## Historia del documento
 
-- **Noviembre de 2025:** primera versión del PRD, con estado «v0.1-alpha». Esa versión marcaba como funcionales módulos que nunca se publicaron y citaba una «metodología Sondeck-Laurent (2025)» que no aparece en ninguna fuente verificable. Ambas afirmaciones se retiraron en esta revisión.
+- **Noviembre de 2025:** primera versión del PRD, con estado «v0.1-alpha». Esa versión marcaba como funcionales módulos cuyo código no estaba en el repositorio y citaba una «metodología Sondeck-Laurent (2025)» que no aparece en ninguna fuente verificable. Ambas afirmaciones se retiraron en esta revisión.
 - **Diciembre de 2026:** revisión contra las fuentes normativas oficiales. Se adopta la seudonimización reversible y se corrige el marco legal.
 
-La idea continúa como una extensión de Chrome que anonimiza páginas y PDF con reglas, sin IA y sin enviar datos a la nube. Esa extensión todavía está en especificación.
+La idea continúa en dos líneas. Una es el motor en Python, que procesa los documentos en la computadora sin pasar por IA y sin dejar registro fuera del equipo. La otra es una extensión de Chrome que toma el dato de la página, de una selección o de un PDF, lo anonimiza con reglas y descarga solo el resultado. La extensión está en especificación.
 
 ## Autoría
 
