@@ -210,3 +210,6 @@ __pycache__/
 logs/
 *.db
 .env
+
+# La extensión necesita su carpeta lib (motor y pdf.js)
+!extension/lib/
