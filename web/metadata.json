@@ -1,0 +1,5 @@
+{
+  "name": "Anonimizador Clínico Local",
+  "description": "Una aplicación web local para anonimizar historias clínicas de forma segura, garantizando la privacidad de los datos según las regulaciones y metodologías de riesgo. Todo el procesamiento se realiza en su navegador; sus datos nunca abandonan su computadora.",
+  "requestFramePermissions": []
+}
