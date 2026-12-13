@@ -20,6 +20,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test extension/tests/
+      - run: node --test extension/tests/motor.test.mjs
       - name: Validar el manifest
         run: node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3) process.exit(1); console.log('manifest', m.version)"

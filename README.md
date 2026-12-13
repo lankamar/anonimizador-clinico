@@ -36,7 +36,7 @@ Cómo trabaja:
 
 **Instalación:** abrí `chrome://extensions`, activá el modo desarrollador, tocá «Cargar descomprimida» y elegí la carpeta `extension/`.
 
-**Pruebas:** `node --test extension/tests/` (seis pruebas con una hoja sintética). Una de ellas cubre una falla real que encontramos: en los PDF el texto viene con espacios múltiples, y una primera versión dejaba pasar el nombre.
+**Pruebas:** `node --test extension/tests/motor.test.mjs` (seis pruebas con una hoja sintética). Una de ellas cubre una falla real que encontramos: en los PDF el texto viene con espacios múltiples, y una primera versión dejaba pasar el nombre.
 
 **Limitaciones:** las reglas dependen de las etiquetas («Apellido y nombre:», «HC:», etc.). Un nombre sin etiqueta, en texto libre, no se detecta: siempre hay que revisar el resultado antes de compartirlo. Todavía no lee capturas de pantalla, porque eso requiere OCR.
 
